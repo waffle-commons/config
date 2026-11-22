@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Waffle\Commons\Config;
 
-use RuntimeException;
 use Waffle\Commons\Config\Exception\InvalidConfigurationException;
 use Waffle\Commons\Contracts\Parser\YamlParserInterface;
 
@@ -17,14 +16,15 @@ final class YamlParser implements YamlParserInterface
     /**
      * Parses a YAML file and returns its content as a PHP array.
      *
-     * Missing, unreadable, or empty files are lenient — `Config` already
-     * gates calls behind `file_exists()`, so `[]` is a legitimate "nothing
-     * to load" signal. An actual malformed-YAML parse failure is not: it is
-     * surfaced as `InvalidConfigurationException` (this parser's own
-     * fail-secure signal, raised from the warning-to-exception error
-     * handler below) and MUST propagate uncaught, never be swallowed.
+     * A missing file and an empty document (no content, or comments only)
+     * yield `[]`: there is nothing to load. Every other failure is fatal and
+     * surfaces as `InvalidConfigurationException`, never as `[]`:
+     * - a path that exists but is not a readable regular file (permissions,
+     *   a directory, a broken mount): booting on defaults would hide the fault;
+     * - malformed YAML (raised from the warning-to-exception error handler
+     *   below) or a document whose root is not a map.
      *
-     * @throws InvalidConfigurationException on malformed YAML content.
+     * @throws InvalidConfigurationException on an unreadable file, malformed YAML or a non-map document.
      */
     #[\Override]
     public function parseFile(string $path): array
@@ -34,35 +34,37 @@ final class YamlParser implements YamlParserInterface
             . 'Please set it to 0 to prevent object injection attacks.');
         }
 
-        set_error_handler(static function ($severity, $message, $_file, $_line) {
-            /**
-             * @var int $severity
-             * @var string $message
-             */
+        if (!file_exists($path)) {
+            return [];
+        }
+
+        if (!is_file($path) || !is_readable($path)) {
+            throw new InvalidConfigurationException(sprintf(
+                'Configuration path "%s" exists but is not a readable file.',
+                $path,
+            ));
+        }
+
+        set_error_handler(static function (int $severity, string $message): never {
             throw new InvalidConfigurationException($message, $severity);
         });
 
-        $config = [];
         try {
-            if (!is_readable($path) || !is_file($path)) {
-                throw new RuntimeException('Failed to parse YAML file.');
-            }
-
-            $lines = file($path, FILE_IGNORE_NEW_LINES);
-            if (!$lines) {
-                throw new RuntimeException('Failed to parse YAML file.');
-            }
-
-            /** @var array $config */
             $config = yaml_parse_file(filename: $path);
-
-            if (!$config) {
-                throw new RuntimeException('Failed to parse YAML file.');
-            }
-        } catch (RuntimeException $_) {
-            return [];
         } finally {
             restore_error_handler();
+        }
+
+        if (null === $config) {
+            return [];
+        }
+
+        if (!is_array($config)) {
+            throw new InvalidConfigurationException(sprintf(
+                'Configuration file "%s" must be a map at its root, got "%s".',
+                $path,
+                gettype($config),
+            ));
         }
 
         return $config;

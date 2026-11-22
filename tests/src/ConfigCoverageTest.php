@@ -200,4 +200,21 @@ final class ConfigCoverageTest extends TestCase
 
         static::assertSame(1, $config->getInt('waffle.security.level'));
     }
+
+    /**
+     * An `app.yaml` that exists but cannot be read as a file fails the boot
+     * instead of leaving every getter on its caller's default.
+     */
+    public function testConstructorThrowsWhenBaseConfigFileIsNotReadable(): void
+    {
+        mkdir($this->testConfigDir . '/app.yaml');
+
+        $this->expectException(InvalidConfigurationException::class);
+
+        try {
+            new Config(configDir: $this->testConfigDir, environment: 'unused');
+        } finally {
+            rmdir($this->testConfigDir . '/app.yaml');
+        }
+    }
 }
