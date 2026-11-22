@@ -15,6 +15,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-02 (MEDIUM, queue).
 - S-B1-07 (LOW, queue).
 - S-B1-08 (LOW, queue).
+- S-A03-04 (LOW, config).
 
 ### Fixed
 - `YamlParser::parseFile()` fails closed: a configuration path that exists but is not a readable file (permissions, a directory, a broken mount) or a document whose root is not a map now throws `InvalidConfigurationException` instead of booting on an empty configuration; a missing file and an empty document still yield `[]` (M-console-ops-08).
