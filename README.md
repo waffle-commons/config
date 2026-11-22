@@ -28,7 +28,7 @@ composer require waffle-commons/config
 | Class | Role |
 | :--- | :--- |
 | `Waffle\Commons\Config\Config` | `final` implementation of `ConfigInterface`. Typed getters: `getInt`, `getString`, `getArray`, `getBool`. Accepts a constructor `array $env = []` registry consulted for `%env(VAR)%` resolution. |
-| `Waffle\Commons\Config\YamlParser` | `final` parser wrapper around `yaml_parse_file()` with safe defaults. |
+| `Waffle\Commons\Config\YamlParser` | `final` parser wrapper around `yaml_parse_file()` with safe defaults. A missing file or an empty document yields `[]`; an unreadable path, malformed YAML or a non-map document throws `InvalidConfigurationException`. |
 | `Waffle\Commons\Config\DotEnv` | **Beta 1**: pure `.env` / `.env.local` parser. `load(): array<string,string>` returns the parsed map; no longer mutates `putenv()`, `$_ENV`, or `$_SERVER`. |
 | `Waffle\Commons\Config\Trait\ParserTrait` | Shared parse helpers. |
 | `Waffle\Commons\Config\Exception\InvalidConfigurationException` | Thrown when a key resolves to a value of the wrong type. |

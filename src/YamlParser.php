@@ -8,8 +8,8 @@ use Waffle\Commons\Config\Exception\InvalidConfigurationException;
 use Waffle\Commons\Contracts\Parser\YamlParserInterface;
 
 /**
- * A very simple, native YAML file parser.
- * It supports basic key-value pairs, nesting, and lists.
+ * Loads a configuration file through ext-yaml's `yaml_parse_file()`, with
+ * `yaml.decode_php` refused, and fails closed on anything but a readable map.
  */
 final class YamlParser implements YamlParserInterface
 {
