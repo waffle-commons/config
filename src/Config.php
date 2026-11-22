@@ -73,7 +73,6 @@ final class Config implements ConfigInterface
     #[\Override]
     public function getInt(string $key, ?int $default = null): ?int
     {
-        /** @var array|string|int|bool|null $value */
         $value = $this->get(key: $key);
 
         if (null === $value) {
@@ -81,11 +80,7 @@ final class Config implements ConfigInterface
         }
 
         if (!is_int($value)) {
-            throw new InvalidConfigurationException(sprintf(
-                'Configuration key "%s" expects type "int", but got "%s".',
-                $key,
-                gettype($value),
-            ));
+            throw self::typeMismatch($key, 'int', $value);
         }
 
         return $value;
@@ -97,7 +92,6 @@ final class Config implements ConfigInterface
     #[\Override]
     public function getString(string $key, ?string $default = null): ?string
     {
-        /** @var array|string|int|bool|null $value */
         $value = $this->get(key: $key);
 
         if (null === $value) {
@@ -105,11 +99,7 @@ final class Config implements ConfigInterface
         }
 
         if (!is_string($value)) {
-            throw new InvalidConfigurationException(sprintf(
-                'Configuration key "%s" expects type "string", but got "%s".',
-                $key,
-                gettype($value),
-            ));
+            throw self::typeMismatch($key, 'string', $value);
         }
 
         return $value;
@@ -121,7 +111,6 @@ final class Config implements ConfigInterface
     #[\Override]
     public function getArray(string $key, ?array $default = null): ?array
     {
-        /** @var array|string|int|bool|null $value */
         $value = $this->get(key: $key);
 
         if (null === $value) {
@@ -129,11 +118,7 @@ final class Config implements ConfigInterface
         }
 
         if (!is_array($value)) {
-            throw new InvalidConfigurationException(sprintf(
-                'Configuration key "%s" expects type "array", but got "%s".',
-                $key,
-                gettype($value),
-            ));
+            throw self::typeMismatch($key, 'array', $value);
         }
 
         return $value;
@@ -145,7 +130,6 @@ final class Config implements ConfigInterface
     #[\Override]
     public function getBool(string $key, ?bool $default = null): ?bool
     {
-        /** @var array|string|int|bool|null $value */
         $value = $this->get(key: $key);
 
         if (null === $value) {
@@ -153,31 +137,48 @@ final class Config implements ConfigInterface
         }
 
         if (!is_bool($value)) {
-            throw new InvalidConfigurationException(sprintf(
-                'Configuration key "%s" expects type "boolean", but got "%s".',
-                $key,
-                gettype($value),
-            ));
+            throw self::typeMismatch($key, 'boolean', $value);
         }
 
         return $value;
     }
 
-    private function get(string $key): mixed
+    /**
+     * Walks a dot-separated key through the loaded tree. A missing segment,
+     * a segment that is not a map, or a value outside the YAML types yields
+     * `null`, which the getters turn into their caller's default.
+     */
+    private function get(string $key): array|string|int|float|bool|null
     {
-        $keys = explode('.', $key);
         $value = $this->parameters;
 
-        foreach ($keys as $k) {
-            // FIX: Add a guard clause to ensure we only traverse arrays.
-            if (!is_array($value) || !array_key_exists($k, $value)) {
+        foreach (explode('.', $key) as $segment) {
+            if (!is_array($value) || !array_key_exists($segment, $value)) {
                 return null;
             }
-            /** @var array|string|int|bool $value */
-            $value = $value[$k];
+
+            $next = $value[$segment];
+            if (!is_array($next) && !is_string($next) && !is_int($next) && !is_float($next) && !is_bool($next)) {
+                return null;
+            }
+
+            $value = $next;
         }
 
         return $value;
+    }
+
+    private static function typeMismatch(
+        string $key,
+        string $expected,
+        array|string|int|float|bool $value,
+    ): InvalidConfigurationException {
+        return new InvalidConfigurationException(sprintf(
+            'Configuration key "%s" expects type "%s", but got "%s".',
+            $key,
+            $expected,
+            gettype($value),
+        ));
     }
 
     private function resolveEnvPlaceholders(array &$config): void

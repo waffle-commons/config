@@ -202,6 +202,38 @@ final class ConfigCoverageTest extends TestCase
     }
 
     /**
+     * The key lookup is typed end to end: it declares the union of the types
+     * a YAML document yields, so the getters need no `@var` narrowing.
+     */
+    public function testLookupDeclaresAPreciseUnion(): void
+    {
+        $returnType = new \ReflectionMethod(Config::class, 'get')->getReturnType();
+
+        static::assertInstanceOf(\ReflectionUnionType::class, $returnType);
+        static::assertSame('array|string|int|float|bool|null', (string) $returnType);
+    }
+
+    public function testFloatValueIsReportedAsAMismatchForGetInt(): void
+    {
+        file_put_contents($this->testConfigDir . '/app.yaml', "app:\n  ratio: 1.5\n");
+        $config = new Config(configDir: $this->testConfigDir, environment: 'unused');
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Configuration key "app.ratio" expects type "int", but got "double".');
+
+        $config->getInt('app.ratio');
+    }
+
+    public function testLookupThroughAScalarReturnsTheDefault(): void
+    {
+        file_put_contents($this->testConfigDir . '/app.yaml', "app:\n  name: Waffle\n  empty: ~\n");
+        $config = new Config(configDir: $this->testConfigDir, environment: 'unused');
+
+        static::assertSame('fallback', $config->getString('app.name.deeper', 'fallback'));
+        static::assertSame('fallback', $config->getString('app.empty', 'fallback'));
+    }
+
+    /**
      * An `app.yaml` that exists but cannot be read as a file fails the boot
      * instead of leaving every getter on its caller's default.
      */
