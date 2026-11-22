@@ -34,5 +34,9 @@
         <include>
             <directory suffix=".php">src</directory>
         </include>
+        <exclude>
+            <!-- Deprecated in 0.1.0-beta8, removed in 1.0.0-RC1. -->
+            <file>src/Trait/ParserTrait.php</file>
+        </exclude>
     </source>
 </phpunit>

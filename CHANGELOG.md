@@ -7,6 +7,10 @@ Released in lockstep with the Waffle Commons umbrella tag.
 
 ## [Unreleased]
 
+### Deprecated
+
+- M-console-ops-07: `Trait\ParserTrait` is deprecated; it is removed in 1.0.0-RC1 (no framework class uses it).
+
 ### Security
 - S-B1-02 (MEDIUM, queue).
 - S-B1-07 (LOW, queue).
