@@ -106,7 +106,15 @@ final class Config implements ConfigInterface
     }
 
     /**
-     * @throws InvalidConfigurationException
+     * Returns the array at `$key`, whose first-level values are YAML values: a scalar, an array or null.
+     *
+     * @param array<array-key, string|int|float|bool|array|null>|null $default
+     *
+     * @return array<array-key, string|int|float|bool|array|null>|null
+     *
+     * @throws InvalidConfigurationException When the value at `$key` is not an array, or one of its values is
+     *                                       not a YAML value (ext-yaml decodes a timestamp into an object when
+     *                                       `yaml.decode_timestamp` is 2).
      */
     #[\Override]
     public function getArray(string $key, ?array $default = null): ?array
@@ -121,7 +129,21 @@ final class Config implements ConfigInterface
             throw self::typeMismatch($key, 'array', $value);
         }
 
-        return $value;
+        $items = [];
+        foreach ($value as $index => $item) {
+            if ($item !== null && !is_scalar($item) && !is_array($item)) {
+                throw new InvalidConfigurationException(sprintf(
+                    'Configuration key "%s" holds a %s at "%s"; an array holds only scalars, arrays and null.',
+                    $key,
+                    get_debug_type($item),
+                    (string) $index,
+                ));
+            }
+
+            $items[$index] = $item;
+        }
+
+        return $items;
     }
 
     /**

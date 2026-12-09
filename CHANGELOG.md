@@ -10,6 +10,11 @@ Released in lockstep with the Waffle Commons umbrella tag.
 ### Deprecated
 
 - M-console-ops-07: `Trait\ParserTrait` is deprecated; it is removed in 1.0.0-RC1 (no framework class uses it).
+- `DotEnv`'s handling of the unprefixed `DEBUG` variable, a second debug switch beside `APP_DEBUG`: it is removed in 1.0.0-RC1. Use `APP_DEBUG` (BC ledger 10.5).
+
+### Removed
+
+- `YamlParser` no longer implements `Contracts\Parser\YamlParserInterface`, which contracts deleted in 0.1.0-beta8 (D-114); it stays a concrete final class.
 
 ### Security
 - S-B1-02 (MEDIUM, queue).
@@ -22,6 +27,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - The `YamlParser` class docblock describes what it is, a wrapper around ext-yaml, not a hand-written parser (M-console-ops-07, in part).
 
 ### Changed
+- `Config::getArray()` follows the 0.1.0-beta8 contract (D-048): its default and result are arrays of YAML values (`array<array-key, string|int|float|bool|array|null>`), and an array holding anything else, such as the object ext-yaml decodes a timestamp into when `yaml.decode_timestamp` is 2, throws `InvalidConfigurationException` instead of being returned.
 - `Config` looks keys up through a typed walker (`array|string|int|float|bool|null`) and one shared type-mismatch exception builder: no `mixed` and no `@var` narrowing remain; behaviour and messages are unchanged (M-console-ops-05).
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
 - Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.

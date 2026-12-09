@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Waffle\Commons\Config;
 
 use Waffle\Commons\Config\Exception\InvalidConfigurationException;
-use Waffle\Commons\Contracts\Parser\YamlParserInterface;
 
 /**
  * Loads a configuration file through ext-yaml's `yaml_parse_file()`, with
  * `yaml.decode_php` refused, and fails closed on anything but a readable map.
  */
-final class YamlParser implements YamlParserInterface
+final class YamlParser
 {
     /**
      * Parses a YAML file and returns its content as a PHP array.
@@ -26,7 +25,6 @@ final class YamlParser implements YamlParserInterface
      *
      * @throws InvalidConfigurationException on an unreadable file, malformed YAML or a non-map document.
      */
-    #[\Override]
     public function parseFile(string $path): array
     {
         if (ini_get('yaml.decode_php') === '1') {
