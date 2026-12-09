@@ -29,6 +29,8 @@ final readonly class DotEnv
      */
     private const array EXPECTED_TYPES = [
         'APP_DEBUG' => 'bool',
+        // @deprecated since 0.1.0-beta8, removed in 1.0.0-RC1: the unprefixed DEBUG is a second debug switch; use
+        // APP_DEBUG (BC ledger 10.5).
         'DEBUG' => 'bool',
     ];
 
