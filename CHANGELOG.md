@@ -9,7 +9,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 
 ### Deprecated
 
-- M-console-ops-07: `Trait\ParserTrait` is deprecated; it is removed in 1.0.0-RC1 (no framework class uses it).
+- M-console-ops-07: `Trait\ParserTrait` is deprecated, with the native `#[\Deprecated]` attribute: a class that uses it is told when it loads. It is removed in 1.0.0-RC1 (no framework class uses it).
 - `DotEnv`'s handling of the unprefixed `DEBUG` variable, a second debug switch beside `APP_DEBUG`: it is removed in 1.0.0-RC1. Use `APP_DEBUG` (BC ledger 10.5).
 
 ### Removed
