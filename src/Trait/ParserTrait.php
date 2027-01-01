@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Waffle\Commons\Config\Trait;
 
+/**
+ * @deprecated since 0.1.0-beta8, removed in 1.0.0-RC1: no framework class uses it; parse values in your own code.
+ */
+#[\Deprecated(message: 'no framework class uses it; parse values in your own code', since: '0.1.0-beta8')]
 trait ParserTrait
 {
     public function parseValue(string $value): mixed

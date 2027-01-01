@@ -28,9 +28,9 @@ composer require waffle-commons/config
 | Class | Role |
 | :--- | :--- |
 | `Waffle\Commons\Config\Config` | `final` implementation of `ConfigInterface`. Typed getters: `getInt`, `getString`, `getArray`, `getBool`. Accepts a constructor `array $env = []` registry consulted for `%env(VAR)%` resolution. |
-| `Waffle\Commons\Config\YamlParser` | `final` parser wrapper around `yaml_parse_file()` with safe defaults. |
+| `Waffle\Commons\Config\YamlParser` | `final` parser wrapper around `yaml_parse_file()` with safe defaults. A missing file or an empty document yields `[]`; an unreadable path, malformed YAML or a non-map document throws `InvalidConfigurationException`. |
 | `Waffle\Commons\Config\DotEnv` | **Beta 1**: pure `.env` / `.env.local` parser. `load(): array<string,string>` returns the parsed map; no longer mutates `putenv()`, `$_ENV`, or `$_SERVER`. |
-| `Waffle\Commons\Config\Trait\ParserTrait` | Shared parse helpers. |
+| `Waffle\Commons\Config\Trait\ParserTrait` | Shared parse helpers. **Deprecated since `0.1.0-beta8`, removed in `1.0.0-RC1`:** no framework class uses it; parse values in your own code. |
 | `Waffle\Commons\Config\Exception\InvalidConfigurationException` | Thrown when a key resolves to a value of the wrong type. |
 
 ## 🚀 Usage
@@ -121,7 +121,7 @@ When `Failsafe::ENABLED` is passed, `Config` skips file loading and seeds a mini
 
 ## 🧭 Architectural boundary (`mago guard`)
 
-An active dependency **perimeter** is enforced on every CI run by `vendor/bin/mago guard` (bundled into `composer mago`; zero baselines). The rules live in [`mago.toml`](./mago.toml) under `[guard.perimeter]` — a forbidden `use` statement fails the build, not a reviewer.
+An active dependency **perimeter** is enforced on every CI run by `composer guard` (bundled into `composer mago`; zero baselines). The rules live in [`mago.toml`](./mago.toml) under `[guard.perimeter]` — a forbidden `use` statement fails the build, not a reviewer.
 
 Production code under `Waffle\Commons\Config` may depend **only** on:
 

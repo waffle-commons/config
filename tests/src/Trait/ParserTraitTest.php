@@ -4,71 +4,33 @@ declare(strict_types=1);
 
 namespace WaffleTests\Commons\Config\Trait;
 
-use Exception;
 use PHPUnit\Framework\Attributes\CoversTrait;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Waffle\Commons\Config\Trait\ParserTrait;
 use WaffleTests\Commons\Config\AbstractTestCase as TestCase;
-use WaffleTests\Commons\Config\Trait\Helper\TraitParser;
+use WaffleTests\Commons\Config\Fixture\ParserTraitUser;
 
 #[CoversTrait(ParserTrait::class)]
 final class ParserTraitTest extends TestCase
 {
-    // Use an anonymous class that uses the trait for testing
-    private object $traitObject;
-
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->traitObject = new TraitParser();
-    }
-
     /**
-     * @return array<string, array{string, mixed}>
+     * @deprecated since 0.1.0-beta8: tests the deprecated ParserTrait (B15); removed with it in 1.0.0-RC1
      */
-    public static function valueProvider(): array
+    #[IgnoreDeprecations]
+    public function testAClassThatUsesTheTraitIsToldAndStillParsesValues(): void
     {
-        return [
-            // Basic types
-            'Plain string' => ['hello world', 'hello world'],
-            'String with spaces' => ['  spaces  ', '  spaces  '], // parseValue itself doesn't trim
-            'Single quoted string' => ["'quoted'", 'quoted'],
-            'Double quoted string' => ['"quoted"', 'quoted'],
-            'Boolean true lowercase' => ['true', true],
-            'Boolean true uppercase' => ['TRUE', true],
-            'Boolean false lowercase' => ['false', false],
-            'Boolean false uppercase' => ['FALSE', false],
-            'Null tilde' => ['~', null],
-            'Null lowercase' => ['null', null],
-            'Null uppercase' => ['NULL', null],
-            'Empty string' => ['', null], // Empty string is parsed as null in YAML context here
-            'Integer' => ['123', 123],
-            'Negative integer' => ['-45', -45],
-            'Float' => ['123.45', 123.45],
-            'Negative float' => ['-0.5', -0.5],
-            'Float with zero decimal' => ['10.0', 10.0],
-            'Scientific notation' => ['1e3', 1000], // Interpreted as float by is_numeric
-            // Edge cases resembling types but should be strings
-            'String "true"' => ["'true'", 'true'],
-            'String "false"' => ["'false'", 'false'],
-            'String "null"' => ["'null'", 'null'],
-            'String "123"' => ["'123'", '123'],
-            'String "123.45"' => ["'123.45'", '123.45'],
-            'String looking like number but not' => ['12e4a', '12e4a'],
-            'String with colon' => ['key:value', 'key:value'],
-            'String with special chars' => ['!@#$%^&*()', '!@#$%^&*()'],
-        ];
-    }
+        $this->expectUserDeprecationMessageMatches('/ParserTrait.* is deprecated since 0\.1\.0-beta8/');
 
-    /**
-     * @param string $inputValue
-     * @param mixed $expectedValue
-     * @throws Exception
-     */
-    #[DataProvider('valueProvider')]
-    public function testParseValue(string $inputValue, mixed $expectedValue): void
-    {
-        static::assertSame($expectedValue, $this->traitObject->callParseValue($inputValue));
+        $parser = new ParserTraitUser();
+
+        static::assertSame('true', $parser->parseValue('"true"'));
+        static::assertSame('12', $parser->parseValue("'12'"));
+        static::assertTrue($parser->parseValue('TRUE'));
+        static::assertFalse($parser->parseValue('false'));
+        static::assertNull($parser->parseValue('~'));
+        static::assertNull($parser->parseValue(''));
+        static::assertSame(12, $parser->parseValue('12'));
+        static::assertSame(1.5, $parser->parseValue('1.5'));
+        static::assertSame('waffle', $parser->parseValue('waffle'));
     }
 }

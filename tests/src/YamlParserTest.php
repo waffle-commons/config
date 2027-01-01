@@ -214,6 +214,74 @@ class YamlParserTest extends TestCase
         $parser->parseFile($this->tempFile);
     }
 
+    /**
+     * A path that exists but is a directory is a deployment fault, not an
+     * empty configuration: it must fail the boot instead of loading `[]`.
+     */
+    public function testParseThrowsWhenPathIsADirectory(): void
+    {
+        $parser = new YamlParser();
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a readable file');
+
+        $parser->parseFile($this->testConfigDir);
+    }
+
+    /**
+     * An existing file the worker cannot read (permissions, a broken mount)
+     * must fail the boot instead of loading `[]`.
+     */
+    public function testParseThrowsWhenFileIsUnreadable(): void
+    {
+        $this->tempFile = $this->createTempFile("app:\n  name: Waffle\n");
+        chmod($this->tempFile, 0o000);
+        clearstatcache();
+        if (is_readable($this->tempFile)) {
+            // Root reads through any mode bit: prove the check with a directory instead.
+            chmod($this->tempFile, 0o600);
+            $this->tempFile = null;
+            $this->expectException(InvalidConfigurationException::class);
+            new YamlParser()->parseFile($this->testConfigDir);
+
+            return;
+        }
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('is not a readable file');
+
+        try {
+            new YamlParser()->parseFile($this->tempFile);
+        } finally {
+            chmod($this->tempFile, 0o600);
+        }
+    }
+
+    /**
+     * A document that holds only comments is a genuinely empty configuration.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function testParseReturnsEmptyArrayForCommentOnlyDocument(): void
+    {
+        $this->tempFile = $this->createTempFile("# nothing configured yet\n");
+
+        static::assertSame([], new YamlParser()->parseFile($this->tempFile));
+    }
+
+    /**
+     * A document whose root is a scalar is not a configuration map.
+     */
+    public function testParseThrowsWhenDocumentRootIsNotAMap(): void
+    {
+        $this->tempFile = $this->createTempFile("just-a-string\n");
+
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('must be a map');
+
+        new YamlParser()->parseFile($this->tempFile);
+    }
+
     private function createTempFile(string $content): string
     {
         $file = tempnam(directory: sys_get_temp_dir(), prefix: 'waffle_config_test_');
